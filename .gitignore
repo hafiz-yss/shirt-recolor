@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python/
+env/
+venv/
+.env/
+
+# IDEs
+.vscode/
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Project specific
+output/
+images/
+uploads/
+temp_local.jpg
+*.pt  # PyTorch model weights
+*.pth # PyTorch model weights
+.tmp.driveupload/
+*.tmp.driveupload
+.tmp.drivedownload
+# Jupyter Notebooks
+*.ipynb_checkpoints
