@@ -1,28 +1,54 @@
 import torch
 import torchvision
+from torchvision.models.segmentation import DeepLabV3_ResNet101_Weights
 import torchvision.transforms as T
-from PIL import Image
+from PIL import Image, ImageOps
 import numpy as np
 import cv2
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-model = torchvision.models.segmentation.deeplabv3_resnet101(pretrained=True)
-model.eval()
-model.to(device)
 
-preprocess = T.Compose([
-    T.Resize(520),
-    T.ToTensor(),
-    T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-])
+class SegmentationModel:
+    def __init__(self):
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.model = None
+        self.preprocess = T.Compose([
+            T.Resize(520),
+            T.ToTensor(),
+            T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+        ])
+
+    def load_model(self):
+        """Loads the pre-trained DeepLabV3 model lazily."""
+        if self.model is None:
+            weights = DeepLabV3_ResNet101_Weights.DEFAULT
+            self.model = torchvision.models.segmentation.deeplabv3_resnet101(weights=weights)
+            self.model.eval()
+            self.model.to(self.device)
+        return self.model
 
 
-def get_person_mask(image_path):
-    """Detects a person (VOC class 15) and returns a binary mask."""
-    input_image = Image.open(image_path).convert("RGB")
+_model_handler = SegmentationModel()
+
+
+def get_person_mask(image_input):
+    """
+    Detects a person (COCO/VOC class 15) in the given image path or PIL Image
+    and returns a binary (H, W) mask along with the RGB PIL image.
+    """
+    model = _model_handler.load_model()
+    device = _model_handler.device
+    preprocess = _model_handler.preprocess
+
+    if isinstance(image_input, Image.Image):
+        input_image = ImageOps.exif_transpose(image_input).convert("RGB")
+    else:
+        input_image = Image.open(image_input)
+        input_image = ImageOps.exif_transpose(input_image).convert("RGB")
     width, height = input_image.size
 
-    input_batch = preprocess(input_image).unsqueeze(0).to(device)
+    input_tensor = preprocess(input_image)
+    input_batch = input_tensor.unsqueeze(0).to(device)
+
     with torch.no_grad():
         output = model(input_batch)["out"][0]
 
