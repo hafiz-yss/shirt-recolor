@@ -5,3 +5,5 @@ torchvision
 Pillow
 matplotlib
 scikit-image
+streamlit
+streamlit-image-coordinates
